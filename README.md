@@ -6,9 +6,9 @@
 
 **Python · Git · Ollama**
 
-One branch raises the timeout. Another adds retries. How do you keep both? Merge Lens compares the edits, asks a local model for help when needed, and shows a diff for review. Your original file stays untouched.
+One branch raises the timeout. Another adds retries. How do you keep both? Merge Lens finds conflicts across a Git repository and previews local AI suggestions. Review each diff, apply selected changes and roll back by recovery ID.
 
-[Try the example](https://github.com/dileep1672/dileep1672/tree/main/merge-lens#try-it) · [Read the tests](https://github.com/dileep1672/dileep1672/blob/main/merge-lens/test_lens.py)
+[Try the example](https://github.com/dileep1672/dileep1672/tree/main/merge-lens#try-it) · [Read the tests](https://github.com/dileep1672/dileep1672/blob/main/merge-lens/test_workflow.py)
 
 ### Browser demos
 

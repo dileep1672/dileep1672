@@ -1,43 +1,63 @@
 # Merge Lens
 
-A Python CLI for reviewing Git conflicts one file at a time. It can resolve simple cases offline and ask Ollama for a suggestion when both branches changed the same code.
+**Review Git merge conflicts locally · Python 3.11+ · Linux · 0.2.0rc1**
 
-### One line, two intentions
+One branch increases a timeout. Another adds retries. Taking either side loses an edit. Merge Lens compares the branches, shows a proposed diff and lets you decide which files to change. It never stages, commits or runs generated code.
 
-In [the example](example.txt), one branch increases the timeout and the other adds retries. Choosing either side loses a change. A candidate that preserves both looks like this.
+## Try it
+
+~~~sh
+git clone https://github.com/dileep1672/dileep1672.git
+cd dileep1672/merge-lens
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+merge-lens example.txt --choose ours
+~~~
+
+The offline preview keeps the new timeout. To try combining both edits, start [Ollama](https://ollama.com/) locally with cloud features disabled, then run:
+
+~~~sh
+ollama pull qwen2.5-coder:1.5b
+merge-lens example.txt --model qwen2.5-coder:1.5b --out candidate.py
+~~~
+
+Compare the suggestion against this target. Even syntactically valid code can drop a change.
 
 ~~~python
 def fetch(url):
     return get(url, timeout=10, retries=3)
 ~~~
 
-This is an illustrative target. Model output varies.
+## Review a real merge
 
-### Try it
-
-Use Python 3.10+ from the directory containing this README. The tests use the standard library and simulate the model response.
+From the conflicted repository, with the virtual environment active:
 
 ~~~sh
-git clone https://github.com/dileep1672/dileep1672.git
-cd dileep1672/merge-lens
-python3 -m unittest -v
-python3 lens.py example.txt
+merge-lens --all
+merge-lens --all --model qwen2.5-coder:1.5b
+merge-lens src/client.py src/config.json --model qwen2.5-coder:1.5b --apply
+git diff
 ~~~
 
-The last command deliberately stops with a review request because both sides changed. For AI suggestions, start [Ollama](https://ollama.com/), then run the following commands.
+- **Discovery** reads unmerged paths from the Git index. Resolve rename, delete, binary and markerless conflicts manually. Paths can also be supplied directly.
+- **Resolution** keeps matching sides and uses the changed side when the other equals the diff3 ancestor. Ambiguous blocks require a model or an explicit fallback of `--choose ours` or `--choose theirs`. These refer to the upper and lower blocks, including during rebase.
+- **Validation** checks marker structure, model output and candidate syntax for Python, JSON and TOML based on the input extension. Other formats receive structural checks only. Run your own tests before staging.
+- **Write policy** defaults to a diff. Use `--out` with one input for a new review file. With `--apply`, inspect each fresh diff and type `apply` to accept it. Changes are independent per file. A later failure leaves prior accepted edits in place.
+- **Recovery** uses `merge-lens --undo ID` with the printed recovery ID. If the content changed again, compare it manually with `~/.merge-lens/ID/original`. Backups contain plaintext source and persist until you remove them.
+- **Exit codes** are 0 for success, 1 for skipped or failed files, 2 for command or recovery errors, and 130 for interrupted review.
+
+## Trust boundaries
+
+Use a trusted checkout and a private home directory. Files must be single-link UTF-8 regular files up to 2 MiB with standard seven-character Git markers. Nested markers are unsupported. A file can contain up to 100 conflicts. Temporary files are replaced atomically after a stale-content check. Avoid concurrent writers. Ownership, ACLs and extended attributes are not preserved.
+
+The optional model receives each ambiguous block and up to three context lines on either side via 127.0.0.1:11434. Use a trusted local model and set OLLAMA_NO_CLOUD=1 on the server. Common credential patterns trigger refusal, but detection is incomplete. Avoid sensitive inputs. Review suggestions for prompt injection, deleted behavior and unexpected dependencies. Diffs may expose source in terminal logs.
+
+## Verification
 
 ~~~sh
-ollama pull qwen2.5-coder:3b
-python3 lens.py example.txt --model qwen2.5-coder:3b --out candidate.py
+python -m unittest -v
+python benchmark.py qwen2.5-coder:1.5b
 ~~~
 
-Inspect the printed diff and compare the new file with the target above. Omit `--out` for preview only. Existing files are never overwritten.
-
-### How it works
-
-1. Validate seven-character Git markers in UTF-8 text, including optional diff3 ancestors.
-2. Keep identical edits or take the changed side when the other matches the ancestor.
-3. With `--model`, send each remaining block and up to three surrounding lines on each side to Ollama on loopback. Use a local model for private code. Context may contain secrets.
-4. Reject malformed replies and conflict markers before assembling a candidate. An empty list means deletion.
-
-Review every suggestion and run your project tests before applying changes. Model output can omit behavior or introduce bugs. The CLI never executes, stages or commits code. Nested markers, binary files and custom marker lengths are unsupported.
+The offline suite creates a temporary Git repository and checks a two-file diff3 merge, staging preservation, recovery and failure cases. The optional benchmark compares three synthetic Python suggestions with reference syntax trees without executing them. These cases cannot estimate accuracy on a real codebase.

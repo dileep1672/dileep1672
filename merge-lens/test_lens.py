@@ -1,8 +1,9 @@
 import json
 import unittest
-from unittest.mock import patch
 from pathlib import Path
-import lens
+from unittest.mock import patch
+
+from merge_lens import core as lens
 
 SAMPLE = Path(__file__).with_name("example.txt").read_text()
 BLOCK = "<<<<<<< HEAD\na\n=======\nb\n>>>>>>> other\n"
@@ -31,23 +32,25 @@ class LensTests(unittest.TestCase):
                 lens.resolve(text)
 
     def test_bad_predictions(self):
-        for answer in (None, ["<<<<<<< x"], ["a\nb"], "text", [1]):
+        for answer in (None, [], ["\x1b"], ["<<<<<<< x"], ["a\nb"], "text", [1]):
             with self.assertRaises(ValueError):
-                lens.resolve(BLOCK, "mock", lambda *_: answer)
+                lens.resolve(BLOCK, "mock", lambda *_, value=answer: value)
 
     def test_windows(self):
         text = BLOCK.replace("\n", "\r\n")
         self.assertEqual(lens.resolve(text, "mock", lambda *_: ["ok"]), "ok\r\n")
 
-    @patch("lens.http.client.HTTPConnection")
+    @patch("merge_lens.core.http.client.HTTPConnection")
     def test_ollama_contract(self, client):
         response = client.return_value.getresponse.return_value
         response.status = 200
         merged = "    return get(url, timeout=10, retries=3)"
-        response.read.return_value = json.dumps({
-            "done": True, "response": json.dumps({"lines": [merged]})
-        }).encode()
-        self.assertEqual(lens.resolve(SAMPLE, "mock"), "def fetch(url):\n" + merged + "\n")
-        method, path, body, headers = client.return_value.request.call_args.args
+        response.read.return_value = json.dumps(
+            {"done": True, "response": json.dumps({"lines": [merged]})}
+        ).encode()
+        self.assertEqual(
+            lens.resolve(SAMPLE, "mock"), "def fetch(url):\n" + merged + "\n"
+        )
+        method, path, body, _headers = client.return_value.request.call_args.args
         self.assertEqual((method, path), ("POST", "/api/generate"))
         self.assertIn("timeout=5", json.loads(json.loads(body)["prompt"])["base"][0])
