@@ -13,7 +13,7 @@ I build tools that help developers review changes and investigate errors. I’m 
 
 One branch raises a timeout. Another adds retries. Merge Lens previews a combined edit and lets you approve or undo each file. In a small [model comparison](https://github.com/dileep1672/merge-lens-ai/blob/main/BENCHMARK.md), a model dropped the timeout change while producing valid Python. That’s why the CLI shows a diff before writing.
 
-[Try the CLI](https://github.com/dileep1672/merge-lens-ai#try-it) · [Review workflow](https://github.com/dileep1672/merge-lens-ai#resolution-workflow) · [CI results](https://github.com/dileep1672/merge-lens-ai/actions)
+[Download RC2 + VS Code extension](https://github.com/dileep1672/merge-lens-ai/releases/tag/v0.2.0-rc.2) · [Watch demo](https://dileep1672.github.io/#demo) · [Try the CLI](https://github.com/dileep1672/merge-lens-ai#try-it) · [Review workflow](https://github.com/dileep1672/merge-lens-ai#resolution-workflow) · [CI results](https://github.com/dileep1672/merge-lens-ai/actions)
 
 | Project | What it does |
 | --- | --- |
